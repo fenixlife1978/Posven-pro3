@@ -394,47 +394,9 @@ function createWindow(appUrl) {
   mainWindow.once('ready-to-show', () => {
     clearTimeout(readyTimeout); closeSplash(); mainWindow.show(); mainWindow.focus();
   });
-  // Electron puede devolver el foco a la ventana nativa después de un diálogo
-  // del sistema sin dejar enfocado el contenido web. Recuperar el foco del
-  // webContents conserva el campo activo y permite volver a escribir en Login.
-  mainWindow.on('focus', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus();
-  });
-  // Recuperación de foco después de navegar al login. La página primero muestra
-  // "checking" y monta los campos después de validar la sesión; por eso el foco
-  // se observa con MutationObserver en lugar de un único intento prematuro.
-  mainWindow.webContents.on('did-finish-load', () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    let pathname = '';
-    try { pathname = new URL(mainWindow.webContents.getURL()).pathname; } catch { return; }
-    if (pathname !== '/login') return;
-    mainWindow.focus();
-    mainWindow.webContents.focus();
-    mainWindow.webContents.executeJavaScript(`(() => {
-      const tryFocusLogin = () => {
-        const field = document.getElementById('posven-login-identifier') ||
-          document.querySelector('input[autocomplete="name"]');
-        if (!field) return false;
-        field.disabled = false;
-        field.readOnly = false;
-        field.removeAttribute('disabled');
-        field.removeAttribute('readonly');
-        field.tabIndex = 0;
-        field.style.pointerEvents = 'auto';
-        const active = document.activeElement;
-        if (active === document.body || active === document.documentElement || active === field) {
-          try { field.focus({ preventScroll: true }); } catch { field.focus(); }
-        }
-        return true;
-      };
-      if (tryFocusLogin()) return;
-      const observer = new MutationObserver(() => {
-        if (tryFocusLogin()) observer.disconnect();
-      });
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-      setTimeout(() => observer.disconnect(), 10000);
-    })()`).catch(() => {});
-  });
+  // El renderer de Next.js administra el foco del login. No inyectamos scripts
+  // que muten los inputs ni perseguimos el foco desde Electron al navegar;
+  // esas intervenciones duplicadas podían interferir con la interacción.
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
     console.error('did-fail-load:', errorCode, errorDescription, validatedURL);
     if (errorCode !== -3) fatalError('No se pudo cargar POSVEN3', errorDescription + ' (código ' + errorCode + ')\nURL: ' + validatedURL);
