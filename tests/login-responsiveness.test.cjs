@@ -26,7 +26,8 @@ test('login tiene límite de espera y cancela las peticiones al desmontar', () =
 test("el login mantiene los inputs controlados por React y evita scripts de recuperación invasivos", () => {
   assert.match(login, /requestAnimationFrame/);
   assert.match(login, /field\.focus\(\{ preventScroll: true \}\)/);
-  assert.match(login, /reactivateLoginForm/);
+  assert.doesNotMatch(login, /reactivateLoginForm/);
+  assert.doesNotMatch(login, /Reactivar campos de acceso/);
   assert.match(login, /posven-login-identifier/);
   assert.match(login, /posven-login-password/);
   assert.match(login, /autoFocus/);
