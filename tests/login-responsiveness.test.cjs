@@ -28,7 +28,7 @@ test('el login usa foco inicial único y campos interactivos sin desbloqueo manu
   assert.match(login, /field\.focus\(\{ preventScroll: true \}\)/);
   assert.match(login, /posven-login-identifier/);
   assert.match(login, /posven-login-password/);
-  assert.match(login, /autoFocus/);
+  assert.match(login, /window\.requestAnimationFrame\(\(\) => \{/);\n  assert.match(login, /field\.focus\(\{ preventScroll: true \}\)/);
   assert.match(login, /pointerEvents: "auto"/);
   assert.doesNotMatch(login, /unlockLoginFields/);
   assert.doesNotMatch(login, /reactivateLoginForm/);
