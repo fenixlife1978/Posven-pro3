@@ -126,8 +126,6 @@ export default function LoginPage() {
     };
   }, [mode]);
 
-  const reactivateLoginForm = () => focusLoginIdentifier();
-
   const acceptSession = (data: any) => {
     if (data?.sessionId) sessionStorage.setItem(POSVEN_TAB_SESSION_KEY, String(data.sessionId));
     toast({ title: "Acceso autorizado", description: "Bienvenido, " + (data.user?.nombre || data.user?.username || "administrador") + "." });
@@ -223,9 +221,9 @@ export default function LoginPage() {
             <form onSubmit={handleLogin} className="space-y-5" autoComplete="on">
               <div><label className={labelClass}>Perfil de usuario</label><select className={inputClass} value={role} onChange={e => setRole(e.target.value)} required><option value="administrador">Administrador</option><option value="cajero">Cajero / Operador</option></select></div>
               <div><label htmlFor="posven-login-identifier" className={labelClass}>Correo o usuario</label><div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" /><input id="posven-login-identifier" type="text" className={inputClass + " pl-12"} value={identifier} onChange={e => setIdentifier(e.target.value)} autoComplete="username" autoFocus required placeholder="Usuario o correo" tabIndex={0} style={{ pointerEvents: "auto", userSelect: "text" }} /></div></div>
-              <div><label htmlFor="posven-login-password" className={labelClass}>Contraseña</label><div className="relative"><Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" /><input id="posven-login-password" type={showPassword ? "text" : "password"} className={inputClass + " pl-12 pr-12"} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} autoComplete="current-password" required placeholder="••••••••" disabled={false} readOnly={false} tabIndex={0} /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">{showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}</button></div></div>
+              <div><label htmlFor="posven-login-password" className={labelClass}>Contraseña</label><div className="relative"><Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" /><input id="posven-login-password" type={showPassword ? "text" : "password"} className={inputClass + " pl-12 pr-12"} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} autoComplete="current-password" required placeholder="••••••••" tabIndex={0} style={{ pointerEvents: "auto", userSelect: "text" }} /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">{showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}</button></div></div>
               <button type="submit" disabled={loading} className="w-full h-14 bg-[#C8952E] text-black font-black text-sm rounded-2xl hover:bg-[#D9A540] disabled:opacity-50 shadow-lg uppercase tracking-widest">{loading ? "Verificando..." : "Iniciar sesión"}</button>
-              <button type="button" onClick={reactivateLoginForm} className="w-full mt-2 h-10 text-xs font-bold text-gray-500 hover:text-[#A87518] underline underline-offset-4">¿No puede escribir? Reactivar campos de acceso</button>
+              
             </form>
           </>
         )}
