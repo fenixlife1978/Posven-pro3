@@ -413,23 +413,8 @@ function createWindow(appUrl) {
   mainWindow.once('ready-to-show', () => {
     clearTimeout(readyTimeout); closeSplash(); mainWindow.show(); mainWindow.focus();
   });
-  // Electron puede devolver el foco a la ventana nativa después de un diálogo
-  // del sistema sin dejar enfocado el contenido web. Recuperar el foco del
-  // webContents conserva el campo activo y permite volver a escribir en Login.
-  mainWindow.on('focus', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus();
-  });
-  // El cierre de sesión recarga la ventana con window.location.replace('/login').
-  // La ventana nunca pierde el foco del sistema, así que el evento 'focus' de
-  // arriba no se dispara y el contenido web quedaba sin foco de teclado: el
-  // formulario de acceso se veía pero no admitía escritura. Devolver el foco al
-  // webContents en cada carga completa resuelve ese caso sin robar el foco a
-  // otras ventanas (solo se aplica si esta ventana ya está activa).
-  mainWindow.webContents.on('did-finish-load', () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (!mainWindow.isFocused()) return;
-    mainWindow.webContents.focus();
-  });
+  // El enfoque de campos lo administra React en la página de login.
+  // Evitamos competir con el renderer mediante focus() en cada evento de Electron.
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
     console.error('did-fail-load:', errorCode, errorDescription, validatedURL);
     if (errorCode !== -3) fatalError('No se pudo cargar POSVEN3', errorDescription + ' (código ' + errorCode + ')\nURL: ' + validatedURL);
