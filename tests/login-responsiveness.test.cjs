@@ -23,21 +23,18 @@ test('login tiene límite de espera y cancela las peticiones al desmontar', () =
   assert.match(login, /controller\.abort\(\)/);
 });
 
-test('el login enfoca una sola vez y no roba el foco durante la escritura', () => {
+test("el login mantiene los inputs controlados por React y evita scripts de recuperación invasivos", () => {
   assert.match(login, /requestAnimationFrame/);
   assert.match(login, /field\.focus\(\{ preventScroll: true \}\)/);
   assert.match(login, /reactivateLoginForm/);
   assert.match(login, /posven-login-identifier/);
   assert.match(login, /posven-login-password/);
   assert.match(login, /autoFocus/);
+  assert.match(login, /style=\{\{ pointerEvents: "auto", userSelect: "text" \}\}/);
+  assert.doesNotMatch(login, /unlockLoginFields/);
+  assert.doesNotMatch(login, /field\.disabled = true/);
+  assert.doesNotMatch(login, /field\.readOnly = true/);
   assert.doesNotMatch(login, /delays = \[0, 80, 220, 450, 850\]/);
-  assert.doesNotMatch(login, /setTimeout\(focusField/);
-  assert.match(login, /disabled=\{false\} readOnly=\{false\} tabIndex=\{0\}/);
-  assert.match(login, /field\.disabled = false/);
-  assert.match(login, /field\.readOnly = false/);
-  assert.match(login, /window\.addEventListener\("focus", focusWhenWindowReturns\)/);
-  assert.match(login, /document\.addEventListener\("visibilitychange", focusWhenWindowReturns\)/);
-  assert.match(login, /pointer-events-none absolute left-4/);
 });
 
 test('sondeos SQLite de fondo se serializan y se suspenden con ventana oculta', () => {
@@ -46,10 +43,7 @@ test('sondeos SQLite de fondo se serializan y se suspenden con ventana oculta', 
   assert.match(store, /document\.addEventListener\('visibilitychange'/);
 });
 
-test('Electron devuelve el foco del teclado al contenido web al recuperar la ventana', () => {
-  assert.match(desktop, /mainWindow\.on\('focus',[\s\S]*?mainWindow\.webContents\.focus\(\)/);
-  assert.match(desktop, /webContents\.on\('did-finish-load'/);
-  assert.match(desktop, /new MutationObserver/);
-  assert.match(desktop, /posven-login-identifier/);
-  assert.match(desktop, /field\.focus\(\{ preventScroll: true \}\)/);
+test("Electron no inyecta scripts que alteren los campos o persigan el foco en login", () => {
+  assert.doesNotMatch(desktop, /webContents\.on\('did-finish-load'[\s\S]*?posven-login-identifier/);
+  assert.doesNotMatch(desktop, /mainWindow\.on\('focus',[\s\S]*?webContents\.focus\(\)/);
 });
