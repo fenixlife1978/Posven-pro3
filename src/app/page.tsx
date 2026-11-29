@@ -29,6 +29,7 @@ import {
   CheckCircle2,
   Calendar
 } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Store, initialState, Utils } from '@/lib/db-store';
 import { AppState, Terminal, Debt } from '@/lib/types';
 import DashboardModule from '@/components/modules/DashboardModule';
@@ -94,6 +95,7 @@ export default function LicoreriaPOS() {
   const [showApertura, setShowApertura] = useState(false);
   const [aperturaData, setAperturaData] = useState({ bs: '', usd: '' });
   const [isOpening, setIsOpening] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   
   // Estados para Notificaciones de CxP
   const [dueDebts, setDueDebts] = useState<Debt[]>([]);
@@ -310,8 +312,12 @@ export default function LicoreriaPOS() {
     }
   }, [activeModule, mounted]);
 
+  // La confirmación se resuelve dentro de la app: el confirm() nativo abría una
+  // ventana modal del sistema que podía devolver el login sin foco de teclado.
+  const requestLogout = () => setLogoutConfirmOpen(true);
+
   const handleLogout = async () => {
-    if (!confirm('¿Cerrar sesión del sistema?')) return;
+    setLogoutConfirmOpen(false);
     setLoading(true);
     try {
       // El wrapper de sesión toma el ID de sessionStorage. Revocamos primero
@@ -333,6 +339,27 @@ export default function LicoreriaPOS() {
       window.location.replace('/login');
     }
   };
+
+  const logoutConfirmDialog = (
+    <AlertDialog open={logoutConfirmOpen} onOpenChange={setLogoutConfirmOpen}>
+      <AlertDialogContent className="max-w-md bg-white border-line">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2 text-ink">
+            <LogOut className="w-5 h-5 text-status-danger" /> Cerrar sesión
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-ink/60">
+            ¿Cerrar sesión del sistema? Volverá a la pantalla de acceso.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="h-11 font-black text-[11px] uppercase tracking-widest">Cancelar</AlertDialogCancel>
+          <AlertDialogAction onClick={handleLogout} className="h-11 bg-status-danger text-white font-black text-[11px] uppercase tracking-widest hover:bg-status-danger/90">
+            Cerrar sesión
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 
   const updateState = (newState: Partial<AppState>) => {
     setState(prev => {
@@ -587,7 +614,7 @@ export default function LicoreriaPOS() {
 
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={requestLogout}
                 className="w-full h-11 bg-white text-status-danger border-2 border-status-danger/20 font-black text-[10px] rounded-xl hover:bg-status-danger hover:text-white transition-all uppercase tracking-widest flex items-center justify-center gap-2"
               >
                 <LogOut className="w-4 h-4" />
@@ -595,6 +622,7 @@ export default function LicoreriaPOS() {
               </button>
             </div>
          </div>
+        {logoutConfirmDialog}
       </div>
     );
   }
@@ -663,7 +691,7 @@ export default function LicoreriaPOS() {
             </div>
           </div>
           
-          <button onClick={handleLogout} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[10px] text-[0.8rem] font-black text-status-danger hover:bg-status-danger-soft transition-all uppercase tracking-widest">
+          <button onClick={requestLogout} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[10px] text-[0.8rem] font-black text-status-danger hover:bg-status-danger-soft transition-all uppercase tracking-widest">
             <LogOut className="w-4 h-4" /> Cerrar Sistema
           </button>
         </div>
@@ -728,7 +756,7 @@ export default function LicoreriaPOS() {
               <div className="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-brand-gold to-[#E7B857] flex items-center justify-center text-white font-black text-xs border border-white/20 shadow-sm uppercase">{userProfile?.nombre?.charAt(0) || 'U'}</div>
             </div>
             
-            <button onClick={handleLogout} className="w-10 h-10 bg-status-danger-soft text-status-danger rounded-xl flex items-center justify-center hover:bg-status-danger hover:text-white transition-all shadow-sm" title="Cerrar Sistema"><LogOut className="w-5 h-5" /></button>
+            <button onClick={requestLogout} className="w-10 h-10 bg-status-danger-soft text-status-danger rounded-xl flex items-center justify-center hover:bg-status-danger hover:text-white transition-all shadow-sm" title="Cerrar Sistema"><LogOut className="w-5 h-5" /></button>
           </div>
         </header>
         
@@ -814,6 +842,7 @@ export default function LicoreriaPOS() {
           </div>
         </div>
       )}
+      {logoutConfirmDialog}
     </div>
   );
 }

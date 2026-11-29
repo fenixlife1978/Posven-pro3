@@ -50,38 +50,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
 
-  // En Electron, tras cerrar sesión la ventana puede seguir activa mientras el
-  // contenido web se queda sin foco de teclado: el formulario se muestra pero
-  // las teclas no llegan a los campos. Se pide al proceso principal que devuelva
-  // el foco antes de enfocar el campo y se repite en cada clic, de modo que el
-  // login nunca quede bloqueado aunque se pierda el foco durante la carga.
-  const restoreDesktopFocus = () => {
-    try { (window as any).electronAPI?.restoreWindowFocus?.(); } catch {}
-  };
-
-  const unlockLoginFields = () => {
-    restoreDesktopFocus();
-    for (const id of ["posven-login-identifier", "posven-login-password"]) {
-      const field = document.getElementById(id) as HTMLInputElement | null;
-      if (!field) continue;
-      field.disabled = false;
-      field.readOnly = false;
-      field.removeAttribute("disabled");
-      field.removeAttribute("readonly");
-      field.tabIndex = 0;
-      field.style.pointerEvents = "auto";
-      field.style.userSelect = "text";
-    }
-  };
-
-  const focusLoginIdentifier = () => {
-    unlockLoginFields();
-    const field = document.querySelector<HTMLInputElement>("#posven-login-identifier");
-    if (field) {
-      try { field.focus({ preventScroll: true }); } catch { field.focus(); }
-    }
-  };
-
   useEffect(() => {
     // Al llegar a /login después de cerrar sesión, descartar siempre el token
     // de pestaña anterior. Un token revocado o heredado no debe contaminar las
@@ -120,61 +88,21 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (mode !== "login" && mode !== "setup") return;
-    // Enfocar una sola vez al presentar el formulario. Los reintentos temporizados
-    // anteriores podían robar el foco cuando el usuario ya estaba escribiendo
-    // en el campo de contraseña, haciendo parecer que el teclado no respondía.
-    const focusWhenWindowReturns = () => {
-      if (document.hidden) return;
-      unlockLoginFields();
-      const active = document.activeElement;
-      if (active === document.body || active === document.documentElement) {
-        const field = mode === "setup"
-          ? document.querySelector<HTMLInputElement>('input[autocomplete="name"]')
-          : document.querySelector<HTMLInputElement>("#posven-login-identifier");
-        if (field) {
-          try { field.focus({ preventScroll: true }); } catch { field.focus(); }
-        }
-      }
-    };
+    // Enfocar una sola vez al presentar el formulario. No se tocan los atributos
+    // de los campos ni se repiten intentos temporizados: eso robaba el foco
+    // mientras el usuario ya escribía. La confirmación de cierre de sesión vive
+    // dentro de la app, así que no hay diálogo nativo que deje el login sin
+    // teclado; el proceso principal solo restaura el foco del contenido web tras
+    // una recarga completa.
     const frame = window.requestAnimationFrame(() => {
-      window.focus();
-      if (mode === "login") focusLoginIdentifier();
-      else {
-        unlockLoginFields();
-        const field = document.querySelector<HTMLInputElement>('input[autocomplete="name"]');
-        if (field) { try { field.focus({ preventScroll: true }); } catch { field.focus(); } }
-      }
+      const field = mode === "setup"
+        ? document.querySelector<HTMLInputElement>('input[autocomplete="name"]')
+        : document.querySelector<HTMLInputElement>("#posven-login-identifier");
+      if (!field) return;
+      try { field.focus({ preventScroll: true }); } catch { field.focus(); }
     });
-    window.addEventListener("focus", focusWhenWindowReturns);
-    document.addEventListener("visibilitychange", focusWhenWindowReturns);
-    // Red de seguridad en Electron/Windows: cuando la ventana se acaba de
-    // activar, el primer clic puede consumirse en la activación y no colocar el
-    // cursor. Tras el clic se fuerza el foco real del campo pulsado; si el foco
-    // ya era correcto no se hace nada y no se interrumpe la escritura.
-    const ensureFieldFocus = (event: Event) => {
-      const target = event.target as HTMLElement | null;
-      const field = target?.closest?.("input, select, textarea") as HTMLInputElement | null;
-      if (!field || field.disabled || field.readOnly) return;
-      window.requestAnimationFrame(() => {
-        if (document.activeElement === field) return;
-        try { window.focus(); } catch {}
-        restoreDesktopFocus();
-        try { field.focus({ preventScroll: true }); } catch { field.focus(); }
-      });
-    };
-    document.addEventListener("pointerdown", ensureFieldFocus, true);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("focus", focusWhenWindowReturns);
-      document.removeEventListener("visibilitychange", focusWhenWindowReturns);
-      document.removeEventListener("pointerdown", ensureFieldFocus, true);
-    };
+    return () => window.cancelAnimationFrame(frame);
   }, [mode]);
-
-  const reactivateLoginForm = () => {
-    window.focus();
-    focusLoginIdentifier();
-  };
 
   const acceptSession = (data: any) => {
     if (data?.sessionId) sessionStorage.setItem(POSVEN_TAB_SESSION_KEY, String(data.sessionId));
@@ -270,10 +198,9 @@ export default function LoginPage() {
             <div className="text-center mb-8"><h1 className="text-[28px] font-extrabold text-black mb-2">¡Bienvenido!</h1><p className="text-gray-400 text-sm">Ingrese sus credenciales de acceso.</p></div>
             <form onSubmit={handleLogin} className="space-y-5" autoComplete="on">
               <div><label className={labelClass}>Perfil de usuario</label><select className={inputClass} value={role} onChange={e => setRole(e.target.value)} required><option value="administrador">Administrador</option><option value="cajero">Cajero / Operador</option></select></div>
-              <div><label htmlFor="posven-login-identifier" className={labelClass}>Correo o usuario</label><div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" /><input id="posven-login-identifier" type="text" className={inputClass + " pl-12"} value={identifier} onChange={e => setIdentifier(e.target.value)} autoComplete="username" required placeholder="Usuario o correo" disabled={false} readOnly={false} tabIndex={0} /></div></div>
-              <div><label htmlFor="posven-login-password" className={labelClass}>Contraseña</label><div className="relative"><Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" /><input id="posven-login-password" type={showPassword ? "text" : "password"} className={inputClass + " pl-12 pr-12"} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} autoComplete="current-password" required placeholder="••••••••" disabled={false} readOnly={false} tabIndex={0} /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">{showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}</button></div></div>
+              <div><label htmlFor="posven-login-identifier" className={labelClass}>Correo o usuario</label><div className="relative"><Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" /><input id="posven-login-identifier" type="text" className={inputClass + " pl-12"} value={identifier} onChange={e => setIdentifier(e.target.value)} autoComplete="username" required placeholder="Usuario o correo" /></div></div>
+              <div><label htmlFor="posven-login-password" className={labelClass}>Contraseña</label><div className="relative"><Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" /><input id="posven-login-password" type={showPassword ? "text" : "password"} className={inputClass + " pl-12 pr-12"} value={loginPassword} onChange={e => setLoginPassword(e.target.value)} autoComplete="current-password" required placeholder="••••••••" /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">{showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}</button></div></div>
               <button type="submit" disabled={loading} className="w-full h-14 bg-[#C8952E] text-black font-black text-sm rounded-2xl hover:bg-[#D9A540] disabled:opacity-50 shadow-lg uppercase tracking-widest">{loading ? "Verificando..." : "Iniciar sesión"}</button>
-              <button type="button" onClick={reactivateLoginForm} className="w-full mt-2 h-10 text-xs font-bold text-gray-500 hover:text-[#A87518] underline underline-offset-4">¿No puede escribir? Reactivar campos de acceso</button>
             </form>
           </>
         )}
