@@ -30,6 +30,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { toast } from '@/hooks/use-toast';
 import { Store, initialState, Utils } from '@/lib/db-store';
 import { AppState, Terminal, Debt } from '@/lib/types';
 import DashboardModule from '@/components/modules/DashboardModule';
@@ -173,7 +174,14 @@ export default function LicoreriaPOS() {
           );
           if (!myTerminal) {
             await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-            alert('ACCESO RESTRINGIDO: Su usuario no tiene una caja asignada.');
+            // Aviso dentro de la app: el diálogo modal del sistema podía devolver
+            // el login sin foco de teclado.
+            toast({
+              variant: 'destructive',
+              title: 'Acceso restringido',
+              description: 'Su usuario no tiene una caja asignada.',
+              duration: 8000,
+            });
             router.push('/login');
             return;
           }
@@ -552,7 +560,12 @@ export default function LicoreriaPOS() {
                       .find(t => currentIds.includes(String(t.usuarioId || '')))?.id || ''
                   );
                   if (!termId) {
-                    alert('No se pudo identificar la caja asignada en SQLite local. No se puede abrir una caja global.');
+                    toast({
+                      variant: 'destructive',
+                      title: 'No se puede abrir la caja',
+                      description: 'No se pudo identificar la caja asignada en SQLite local. No se puede abrir una caja global.',
+                      duration: 8000,
+                    });
                     return;
                   }
                   const terminalActual = (currentState.terminales || []).find(t => String(t.id) === String(termId));
@@ -602,7 +615,12 @@ export default function LicoreriaPOS() {
                   localStorage.removeItem('posven_apertura_done');
                   setShowApertura(false);
                   } catch (error: any) {
-                    alert(error?.message || 'SQLite local no confirmó la apertura. La caja permanece cerrada.');
+                    toast({
+                      variant: 'destructive',
+                      title: 'No se abrió la caja',
+                      description: error?.message || 'SQLite local no confirmó la apertura. La caja permanece cerrada.',
+                      duration: 8000,
+                    });
                   } finally {
                     setIsOpening(false);
                   }

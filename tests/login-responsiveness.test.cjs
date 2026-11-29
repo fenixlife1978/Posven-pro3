@@ -81,3 +81,24 @@ test('el cierre de sesión se confirma dentro de la app y no con un diálogo nat
   assert.doesNotMatch(desktop, /webContents\.on\('dom-ready'/);
   assert.doesNotMatch(preload, /restoreWindowFocus/);
 });
+
+test('los avisos previos a volver al login se muestran dentro de la app', () => {
+  const page = fs.readFileSync(path.join(root, 'src/app/page.tsx'), 'utf8');
+  // alert() abre una ventana modal del sistema igual que confirm(): el acceso
+  // restringido y los fallos de apertura de caja deben avisar con un toast de
+  // la propia app para no dejar el login sin foco de teclado.
+  assert.doesNotMatch(page, /\balert\(/);
+  assert.match(page, /import \{ toast \} from '@\/hooks\/use-toast'/);
+  const destructiveToasts = page.match(/variant: 'destructive'/g) || [];
+  assert.ok(destructiveToasts.length >= 3, 'los tres avisos deben usar el toast de la app');
+  assert.match(page, /title: 'Acceso restringido'/);
+  assert.match(page, /Su usuario no tiene una caja asignada\./);
+  assert.match(page, /title: 'No se puede abrir la caja'/);
+  assert.match(page, /No se pudo identificar la caja asignada en SQLite local/);
+  assert.match(page, /title: 'No se abrió la caja'/);
+  assert.match(page, /SQLite local no confirmó la apertura\. La caja permanece cerrada\./);
+  // El aviso de acceso restringido se lanza antes de regresar al login.
+  const restricted = page.indexOf("title: 'Acceso restringido'");
+  const backToLogin = page.indexOf("router.push('/login')", restricted);
+  assert.ok(restricted >= 0 && backToLogin > restricted, 'el aviso debe mostrarse antes de volver al login');
+});
