@@ -321,6 +321,18 @@ ipcMain.handle('open-network-settings', async (event) => {
 
 ipcMain.handle('discover-lan-servers', () => discoverLanServers());
 
+// Refuerzo solicitado por /login al montar después de cerrar sesión. En Windows,
+// una recarga completa o un diálogo nativo pueden dejar la ventana activa pero
+// sin que el contenido web reciba el teclado; aquí se devuelve de forma explícita
+// antes de que la página intente enfocar el campo de usuario.
+ipcMain.handle('restore-window-focus', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  mainWindow.show();
+  mainWindow.focus();
+  mainWindow.webContents.focus();
+  return true;
+});
+
 ipcMain.handle('get-network-info', () => ({
   mode: networkConfig?.mode || 'unknown',
   port: networkConfig?.port || null,
@@ -420,14 +432,18 @@ function createWindow(appUrl) {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus();
   });
   // El cierre de sesión recarga la ventana con window.location.replace('/login').
-  // La ventana nunca pierde el foco del sistema, así que el evento 'focus' de
-  // arriba no se dispara y el contenido web quedaba sin foco de teclado: el
-  // formulario de acceso se veía pero no admitía escritura. Devolver el foco al
-  // webContents en cada carga completa resuelve ese caso sin robar el foco a
-  // otras ventanas (solo se aplica si esta ventana ya está activa).
+  // Tras esa recarga (o tras cerrar un diálogo nativo) la ventana puede seguir
+  // activa mientras el contenido web queda sin foco de teclado: el formulario de
+  // acceso se ve pero no admite escritura. webContents.focus() no activa ni
+  // eleva la ventana, así que se aplica siempre que la carga termina y no se
+  // condiciona a isFocused(): justo después del logout esa comprobación puede
+  // ser falsa y era la que dejaba el caso sin corregir.
   mainWindow.webContents.on('did-finish-load', () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (!mainWindow.isFocused()) return;
+    mainWindow.webContents.focus();
+  });
+  mainWindow.webContents.on('dom-ready', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
     mainWindow.webContents.focus();
   });
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {

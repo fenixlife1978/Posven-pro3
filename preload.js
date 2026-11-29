@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getNetworkInfo: () => ipcRenderer.invoke('get-network-info'),
   openNetworkSettings: () => ipcRenderer.invoke('open-network-settings'),
   discoverLanServers: () => ipcRenderer.invoke('discover-lan-servers'),
+  restoreWindowFocus: () => ipcRenderer.invoke('restore-window-focus'),
   saveNetworkConfig: (config) => ipcRenderer.invoke('save-network-config', config),
 });
 

@@ -50,13 +50,27 @@ test('Electron devuelve el foco del teclado al contenido web al recuperar la ven
 });
 
 test('el cierre de sesión recupera el foco tras la recarga completa de /login', () => {
-  // La ventana sigue enfocada tras window.location.replace('/login'), por lo que
+  // La ventana sigue activa tras window.location.replace('/login'), por lo que
   // el evento 'focus' no se dispara: el foco del contenido debe restaurarse en
   // cada carga completa (did-finish-load) y no solo al recuperar la ventana.
   assert.match(desktop, /webContents\.on\('did-finish-load',[\s\S]*?webContents\.focus\(\)/);
-  assert.match(desktop, /if \(!mainWindow\.isFocused\(\)\) return;/);
+  assert.match(desktop, /webContents\.on\('dom-ready',[\s\S]*?webContents\.focus\(\)/);
+  // Justo después del logout isFocused() puede ser falso y dejaba el login sin
+  // teclado; la restauración del foco no puede depender de esa comprobación.
+  assert.doesNotMatch(desktop, /if \(!mainWindow\.isFocused\(\)\) return;/);
   // Un primer clic que solo activa la ventana no debe perder el cursor.
   assert.match(login, /ensureFieldFocus/);
   assert.match(login, /document\.addEventListener\("pointerdown", ensureFieldFocus, true\)/);
   assert.match(login, /document\.removeEventListener\("pointerdown", ensureFieldFocus, true\)/);
+});
+
+test('el login pide al proceso principal devolver el foco de teclado del contenido web', () => {
+  const preload = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
+  assert.match(desktop, /ipcMain\.handle\('restore-window-focus'[\s\S]*?mainWindow\.webContents\.focus\(\)/);
+  assert.match(preload, /restoreWindowFocus: \(\) => ipcRenderer\.invoke\('restore-window-focus'\)/);
+  assert.match(login, /electronAPI\?\.restoreWindowFocus\?\.\(\)/);
+  // Debe aplicarse al desbloquear/enfocar los campos, no solo desde un botón.
+  const unlockAt = login.indexOf('const unlockLoginFields = () => {');
+  const restoreCall = login.indexOf('restoreDesktopFocus();', unlockAt);
+  assert.ok(restoreCall > unlockAt, 'unlockLoginFields debe restaurar el foco del contenido');
 });

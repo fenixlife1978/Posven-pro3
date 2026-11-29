@@ -50,7 +50,17 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
 
+  // En Electron, tras cerrar sesión la ventana puede seguir activa mientras el
+  // contenido web se queda sin foco de teclado: el formulario se muestra pero
+  // las teclas no llegan a los campos. Se pide al proceso principal que devuelva
+  // el foco antes de enfocar el campo y se repite en cada clic, de modo que el
+  // login nunca quede bloqueado aunque se pierda el foco durante la carga.
+  const restoreDesktopFocus = () => {
+    try { (window as any).electronAPI?.restoreWindowFocus?.(); } catch {}
+  };
+
   const unlockLoginFields = () => {
+    restoreDesktopFocus();
     for (const id of ["posven-login-identifier", "posven-login-password"]) {
       const field = document.getElementById(id) as HTMLInputElement | null;
       if (!field) continue;
@@ -148,6 +158,7 @@ export default function LoginPage() {
       window.requestAnimationFrame(() => {
         if (document.activeElement === field) return;
         try { window.focus(); } catch {}
+        restoreDesktopFocus();
         try { field.focus({ preventScroll: true }); } catch { field.focus(); }
       });
     };
