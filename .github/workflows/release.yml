@@ -1,0 +1,145 @@
+name: Publish Windows release with installer
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: posven3-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build installer and publish release
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Validate Electron main process syntax
+        run: node --check main.js
+
+      - name: Install dependencies from the committed lockfile
+        run: npm ci --no-audit --no-fund
+
+      - name: Rebuild SQLite native binding for Node 20 tests
+        run: npm rebuild better-sqlite3 --runtime=node --target=20.20.2 --dist-url=https://nodejs.org/download/release
+
+      - name: Run regression tests
+        run: npm test
+
+      - name: Build Next.js desktop SQLite server
+        run: npm run build
+        env:
+          POSVEN_DESKTOP_BUILD: '1'
+
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+
+      - name: Verify Next.js server build
+        shell: pwsh
+        run: |
+          if (-not (Test-Path '.next/BUILD_ID')) {
+            throw 'No se generó .next/BUILD_ID; el servidor local de POSVEN3 no está listo.'
+          }
+          Write-Host 'Build de Next.js verificado para el servidor SQLite local.'
+
+      # El servidor Next.js del instalador corre en un UtilityProcess de Electron,
+      # que usa un ABI distinto al de Node. Hay que empaquetar el prebuild del ABI
+      # de Electron o la interfaz carga y todas las rutas API fallan con
+      # ERR_DLOPEN_FAILED.
+      - name: Rebuild SQLite binding for the Electron ABI
+        shell: pwsh
+        run: |
+          try {
+            $root = $PWD.Path
+            $electronVersion = node -p "require('./node_modules/electron/package.json').version"
+            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($electronVersion)) { throw 'No se pudo determinar la versión de Electron.' }
+            $abi = node -p "require('node-abi').getAbi('$electronVersion','electron')"
+            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($abi)) { throw "No se pudo resolver el ABI de Electron $electronVersion." }
+            $sqliteVersion = node -p "require('./node_modules/better-sqlite3/package.json').version"
+            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($sqliteVersion)) { throw 'No se pudo determinar la versión de better-sqlite3.' }
+            $url = "https://github.com/WiseLibs/better-sqlite3/releases/download/v$sqliteVersion/better-sqlite3-v$sqliteVersion-electron-v$abi-win32-x64.tar.gz"
+            Write-Host "Descargando $url"
+            $tgz = Join-Path $env:RUNNER_TEMP "better-sqlite3-electron-v$abi.tar.gz"
+            Invoke-WebRequest -Uri $url -OutFile $tgz -UseBasicParsing
+            $moduleDir = Join-Path $root 'node_modules\better-sqlite3'
+            Remove-Item -Recurse -Force (Join-Path $moduleDir 'build') -ErrorAction SilentlyContinue
+            tar -xzf $tgz -C $moduleDir
+            if ($LASTEXITCODE -ne 0) { throw "La extracción del prebuild falló con código $LASTEXITCODE" }
+            $binary = Join-Path $moduleDir 'build\Release\better_sqlite3.node'
+            if (-not (Test-Path $binary)) { throw 'El prebuild descargado no contiene build/Release/better_sqlite3.node.' }
+            node -e "const D=require('better-sqlite3'); const db=new D(':memory:'); db.close();" 2>$null
+            if ($LASTEXITCODE -eq 0) { throw 'El binario descargado sigue siendo el de Node, no el de Electron.' }
+            $global:LASTEXITCODE = 0
+            exit 0
+          } catch {
+            Write-Host "::error title=SQLite ABI::$($_.Exception.Message)"
+            throw
+          }
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          npx electron-builder --win --publish never
+          if ($LASTEXITCODE -ne 0) { throw "electron-builder falló con código $LASTEXITCODE" }
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Verify installer and version
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          if ([string]::IsNullOrWhiteSpace($version)) { throw 'No se pudo leer la versión de package.json.' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -ne "v$version") {
+              throw "La etiqueta $($env:GITHUB_REF_NAME) no coincide con la versión $version de package.json."
+            }
+          }
+          $found = Get-ChildItem -Path dist -Recurse -Filter '*.exe' -ErrorAction SilentlyContinue
+          if (-not $found -or $found.Count -eq 0) { throw 'No se generó ningún instalador .exe.' }
+          $found | ForEach-Object { Write-Host "Instalador: $($_.FullName) ($([math]::Round($_.Length / 1MB, 2)) MB)" }
+
+      - name: Publish GitHub release with the installer attached
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = node -p "require('./package.json').version"
+          $tag = "v$version"
+          $notes = @"
+          POSVEN-Pro3 $version — instalador Windows x64 (NSIS).
+
+          Requisitos: Windows 10/11 de 64 bits. La aplicación escribe en su propia base SQLite local.
+
+          Correcciones incluidas:
+          - El login recupera el teclado al cerrar sesión: el campo de usuario vuelve a aceptar escritura sin reiniciar la aplicación.
+          - El cierre de sesión se confirma con un diálogo de la propia aplicación en lugar del diálogo del sistema.
+          - El acceso restringido sin caja asignada y los errores de apertura de caja se avisan dentro de la aplicación, sin ventanas nativas que puedan dejar el login sin teclado.
+          "@
+          $assets = @()
+          $assets += Get-ChildItem -Path dist -Filter '*.exe' | ForEach-Object { $_.FullName }
+          $assets += Get-ChildItem -Path dist -Filter '*.blockmap' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+          if (Test-Path 'dist/latest.yml') { $assets += (Resolve-Path 'dist/latest.yml').Path }
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $notes | Set-Content -Path $notesPath -Encoding utf8
+          Write-Host "Publicando $tag con $($assets.Count) archivo(s)."
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @assets --clobber
+          } else {
+            gh release create $tag @assets --title "PosVEN Pro $version" --notes-file $notesPath --latest
+          }
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar la release $tag." }
+          gh release view $tag --json tagName,isDraft,url | Write-Host
