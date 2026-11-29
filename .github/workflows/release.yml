@@ -1,9 +1,15 @@
 name: Publish Windows release with installer
 
+# Publica la release al empujar un tag v* (flujo normal). También acepta una
+# rama release/v* o un workflow_dispatch para lanzarla desde el repositorio;
+# en ese caso la etiqueta y la release se crean sobre ese mismo commit y la
+# rama de disparo se elimina al terminar.
 on:
   push:
     tags:
       - 'v*'
+    branches:
+      - 'release/v*'
   workflow_dispatch:
 
 concurrency:
@@ -143,3 +149,12 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar la release $tag." }
           gh release view $tag --json tagName,isDraft,url | Write-Host
+
+      - name: Remove the release trigger branch
+        if: ${{ github.ref_type == 'branch' && startsWith(github.ref_name, 'release/v') }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/${{ github.ref_name }}"
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo eliminar la rama de disparo ${{ github.ref_name }}." }
