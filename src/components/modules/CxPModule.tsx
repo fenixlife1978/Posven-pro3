@@ -817,7 +817,7 @@ export default function CxPModule({ state, updateState, terminalId }: CxPModuleP
                     <div className="relative">
                       <input 
                         className="form-input h-12 text-xl font-black text-ink" 
-                        type="number" 
+                        type="text" inputMode="decimal" 
                         min="0"
                         step="0.01"
                         placeholder={esBS ? '0.00' : '0.00'}
@@ -888,7 +888,7 @@ export default function CxPModule({ state, updateState, terminalId }: CxPModuleP
                      <div>
                        <label className="text-ink text-[9px] font-black uppercase block mb-1">Tasa BCV a Aplicar</label>
                        <input
-                         type="number"
+                         type="text" inputMode="decimal"
                          min="0"
                          step="0.01"
                          placeholder={state.tasa.toFixed(2)}
@@ -929,7 +929,7 @@ export default function CxPModule({ state, updateState, terminalId }: CxPModuleP
                   <div className="relative">
                      <input
                         className="form-input h-12 text-xl font-black text-ink"
-                        type="number"
+                        type="text" inputMode="decimal"
                         min="0"
                         step="0.01"
                         placeholder="0.00"
@@ -1040,7 +1040,7 @@ export default function CxPModule({ state, updateState, terminalId }: CxPModuleP
                     <label className="text-ink text-[10px] font-black uppercase block mb-1">Monto (USD)</label>
                     <div className="relative">
                       <DollarSign className="absolute left-3 top-3 w-4 h-4 text-ink opacity-30" />
-                      <input                         type="number" 
+                      <input                         type="text" inputMode="decimal" 
                         className="form-input pl-10 h-11 text-sm font-black text-ink w-full" 
                         placeholder="0.00"
                         value={deudaMonto}

@@ -405,7 +405,7 @@ export default function AccountingModule({ state, updateState }: { state: AppSta
                <div className="grid grid-cols-2 gap-5">
                   <div className="form-group">
                     <label className="text-ink text-[10px] font-black uppercase block mb-1 opacity-60">Monto ($)</label>
-                    <input className="form-input h-11 text-lg font-black text-status-danger" type="number" value={formData.montoUSD} onChange={e => setFormData({...formData, montoUSD: e.target.value})} />
+                    <input className="form-input h-11 text-lg font-black text-status-danger" type="text" inputMode="decimal" value={formData.montoUSD} onChange={e => setFormData({...formData, montoUSD: e.target.value})} />
                   </div>
                   <div className="form-group">
                     <label className="text-ink text-[10px] font-black uppercase block mb-1 opacity-60">Método Pago</label>

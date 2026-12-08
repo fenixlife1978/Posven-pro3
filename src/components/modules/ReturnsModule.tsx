@@ -530,7 +530,7 @@ export default function ReturnsModule({ state, updateState, onBackToPOS, termina
                         <select className="form-select bg-white text-ink h-10 text-[10px] font-black uppercase border-line rounded-md px-2" value={p.metodo} onChange={e => setRefundPayments(refundPayments.map((x,i)=>i===idx?{...x,metodo:e.target.value as PaymentMethod}:x))}>
                           {REFUND_METHODS.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}
                         </select>
-                        <input type="number" min="0" step="0.01" value={(refundMethodCurrency(p.metodo) === 'BS' ? p.montoBS : p.montoUSD) || ''} placeholder={refundMethodCurrency(p.metodo) === 'BS' ? 'BS' : 'USD'} onChange={e => setRefundPayments(refundPayments.map((x,i)=>i===idx
+                        <input type="text" inputMode="decimal" min="0" step="0.01" value={(refundMethodCurrency(p.metodo) === 'BS' ? p.montoBS : p.montoUSD) || ''} placeholder={refundMethodCurrency(p.metodo) === 'BS' ? 'BS' : 'USD'} onChange={e => setRefundPayments(refundPayments.map((x,i)=>i===idx
                           ? (refundMethodCurrency(x.metodo) === 'BS'
                             ? {...x,montoBS:Number(e.target.value)||0,montoUSD:(Number(e.target.value)||0)/(Number(state.tasa)||1)}
                             : {...x,montoUSD:Number(e.target.value)||0,montoBS:(Number(e.target.value)||0)*(Number(state.tasa)||1)})
@@ -592,7 +592,7 @@ export default function ReturnsModule({ state, updateState, onBackToPOS, termina
                 {refundPayments.map((p, idx) => (
                   <div key={idx} className="grid grid-cols-[1fr_120px_36px] gap-2 items-center">
                     <select className="form-select bg-white text-ink h-10 text-[10px] font-black uppercase border-line rounded-md px-2" value={p.metodo} onChange={e => setRefundPayments(refundPayments.map((x,i)=>i===idx?{...x,metodo:e.target.value as PaymentMethod}:x))}>{REFUND_METHODS.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select>
-                    <input type="number" min="0" step="0.01" value={(refundMethodCurrency(p.metodo) === 'BS' ? p.montoBS : p.montoUSD) || ''} onChange={e => setRefundPayments(refundPayments.map((x,i)=>i===idx?(refundMethodCurrency(p.metodo) === 'BS'?{...x,montoBS:Number(e.target.value)||0,montoUSD:(Number(e.target.value)||0)/(Number(state.tasa)||1)}:{...x,montoUSD:Number(e.target.value)||0,montoBS:(Number(e.target.value)||0)*(Number(state.tasa)||1)}):x))} className="form-input h-10 text-xs font-black text-right" placeholder={refundMethodCurrency(p.metodo) === 'BS' ? 'BS' : 'USD'} />
+                    <input type="text" inputMode="decimal" min="0" step="0.01" value={(refundMethodCurrency(p.metodo) === 'BS' ? p.montoBS : p.montoUSD) || ''} onChange={e => setRefundPayments(refundPayments.map((x,i)=>i===idx?(refundMethodCurrency(p.metodo) === 'BS'?{...x,montoBS:Number(e.target.value)||0,montoUSD:(Number(e.target.value)||0)/(Number(state.tasa)||1)}:{...x,montoUSD:Number(e.target.value)||0,montoBS:(Number(e.target.value)||0)*(Number(state.tasa)||1)}):x))} className="form-input h-10 text-xs font-black text-right" placeholder={refundMethodCurrency(p.metodo) === 'BS' ? 'BS' : 'USD'} />
                     <button type="button" onClick={()=>setRefundPayments(refundPayments.filter((_,i)=>i!==idx))} disabled={refundPayments.length===1} className="h-9 text-ink/30 hover:text-status-danger disabled:opacity-20"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 ))}

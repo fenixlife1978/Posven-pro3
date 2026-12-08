@@ -417,7 +417,15 @@ function createWindow(appUrl) {
   // del sistema sin dejar enfocado el contenido web. Recuperar el foco del
   // webContents conserva el campo activo y permite volver a escribir en Login.
   mainWindow.on('focus', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus();
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.focus();
+    // Windows puede restaurar el foco nativo sin devolverlo al documento.
+    // Reenfocamos el renderer y el control editable que ya estaba activo.
+    setImmediate(() => {
+      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
+      mainWindow.webContents.focus();
+      mainWindow.webContents.executeJavaScript("(() => { const active = document.activeElement; if (active && active !== document.body && active !== document.documentElement && typeof active.focus === 'function' && !active.matches(':disabled')) { try { active.focus({ preventScroll: true }); } catch { active.focus(); } } })()").catch(() => {});
+    });
   });
   // El cierre de sesión recarga la ventana con window.location.replace('/login').
   // Tras esa recarga la ventana sigue activa pero el contenido web puede quedar

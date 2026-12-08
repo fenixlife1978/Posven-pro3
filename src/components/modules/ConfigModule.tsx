@@ -369,7 +369,7 @@ export default function ConfigModule({ state, updateState }: { state: AppState, 
             <label className="text-ink text-[10px] font-black uppercase block mb-2 opacity-70">VALOR DE REFERENCIA: 1 USD =</label>
             <div className="flex items-center gap-4">
               <input 
-                type="number" 
+                type="text" inputMode="decimal" 
                 step="0.01"
                 className="form-input flex-1 h-12 text-xl font-black text-brand-gold-deep border-line bg-surface-soft/30 px-4" 
                 value={tasa} 

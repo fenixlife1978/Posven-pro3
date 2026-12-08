@@ -61,7 +61,7 @@ export default function CxCModule({ state, updateState }: CxCModuleProps) {
     cedula: '',
     telefono: '',
     direccion: '',
-    montoUSD: 0,
+    montoUSD: '0',
     fecha: Utils.hoy(),
     vencimiento: Utils.hoy(),
     sinVencimiento: false
@@ -279,7 +279,8 @@ export default function CxCModule({ state, updateState }: CxCModuleProps) {
 
   const guardarDeudaDirecta = async () => {
     if (isProcessing || processingRef.current) return;
-    if (!nuevaDeuda.cliente || !nuevaDeuda.cedula || nuevaDeuda.montoUSD <= 0) {
+    const montoUSD = Number(String(nuevaDeuda.montoUSD).trim().replace(',', '.'));
+    if (!nuevaDeuda.cliente || !nuevaDeuda.cedula || !Number.isFinite(montoUSD) || montoUSD <= 0) {
       alert('Por favor ingrese el cliente, su cédula y un monto válido.');
       return;
     }
@@ -290,7 +291,7 @@ export default function CxCModule({ state, updateState }: CxCModuleProps) {
 
     const nuevoCliente: Customer = clienteExistente ? {
       ...clienteExistente,
-      debt: Number(clienteExistente.debt || 0) + nuevaDeuda.montoUSD,
+      debt: Number(clienteExistente.debt || 0) + montoUSD,
       address: nuevaDeuda.direccion || clienteExistente.address || 'Sin dirección',
       phone: nuevaDeuda.telefono || clienteExistente.phone || 'Sin teléfono'
     } : {
@@ -299,7 +300,7 @@ export default function CxCModule({ state, updateState }: CxCModuleProps) {
       cedula: idFull,
       address: nuevaDeuda.direccion || 'Sin dirección',
       phone: nuevaDeuda.telefono || 'Sin teléfono',
-      debt: nuevaDeuda.montoUSD
+      debt: montoUSD
     };
 
     const nuevaEntrada: Debt = {
@@ -307,9 +308,9 @@ export default function CxCModule({ state, updateState }: CxCModuleProps) {
       fecha: nuevaDeuda.fecha,
       fechaVencimiento: nuevaDeuda.sinVencimiento ? '2099-12-31' : nuevaDeuda.vencimiento,
       cliente: nombreFull,
-      montoUSD: nuevaDeuda.montoUSD,
+      montoUSD,
       abonadoUSD: 0,
-      saldoUSD: nuevaDeuda.montoUSD,
+      saldoUSD: montoUSD,
       estado: 'pendiente' as 'pendiente',
       historialPagos: []
     };
@@ -326,9 +327,9 @@ export default function CxCModule({ state, updateState }: CxCModuleProps) {
       setShowModal(false);
       setNuevaDeuda({
         cliente: '', tipoDoc: 'V', cedula: '', telefono: '', direccion: '',
-        montoUSD: 0, fecha: Utils.hoy(), vencimiento: Utils.hoy(), sinVencimiento: false
+        montoUSD: '0', fecha: Utils.hoy(), vencimiento: Utils.hoy(), sinVencimiento: false
       });
-      toast({ title: "Deuda registrada", description: `Se registró ${Utils.fmtUSD(nuevaDeuda.montoUSD)} para ${nuevaDeuda.cliente}.` });
+      toast({ title: "Deuda registrada", description: `Se registró ${Utils.fmtUSD(montoUSD)} para ${nuevaDeuda.cliente}.` });
     } catch (e: any) {
       toast({ variant: "destructive", title: "No se pudo registrar la deuda", description: e?.message || 'La información cambió en otra caja. Actualice y vuelva a intentar.' });
     } finally {
@@ -748,7 +749,7 @@ export default function CxCModule({ state, updateState }: CxCModuleProps) {
 
               <div className="form-group">
                 <label className="text-ink text-[10px] font-black uppercase block mb-1">Monto (USD)</label>
-                <input type="number" className="form-input text-xl text-brand-gold-deep font-black" value={nuevaDeuda.montoUSD} onChange={e => setNuevaDeuda({...nuevaDeuda, montoUSD: parseFloat(e.target.value) || 0})} />
+                <input type="text" inputMode="decimal" className="form-input text-xl text-brand-gold-deep font-black" value={nuevaDeuda.montoUSD} onChange={e => setNuevaDeuda({...nuevaDeuda, montoUSD: e.target.value})} />
               </div>
               
               <div className="flex items-center gap-2 mb-2 p-3 bg-surface-soft rounded-xl border border-line">

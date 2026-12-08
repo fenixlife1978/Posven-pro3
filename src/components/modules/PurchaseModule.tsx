@@ -554,7 +554,7 @@ export default function PurchaseModule({ state, updateState }: PurchaseModulePro
                 </div>
                 <div className="form-group">
                   <label className="text-ink text-[10px] font-black uppercase block mb-1">Tasa Aplicada</label>
-                  <input type="number" className="form-input h-11 text-brand-gold-deep font-black" value={tasaCompra} onChange={e => setTasaCompra(e.target.value)} />
+                  <input type="text" inputMode="decimal" className="form-input h-11 text-brand-gold-deep font-black" value={tasaCompra} onChange={e => setTasaCompra(e.target.value)} />
                 </div>
               </div>
             </div>
@@ -578,7 +578,7 @@ export default function PurchaseModule({ state, updateState }: PurchaseModulePro
                 <div className="form-group animate-in slide-in-from-top-2">
                   <label className="text-ink text-[10px] font-black uppercase block mb-1">Días de Crédito</label>
                   <input 
-                    type="number" 
+                    type="text" inputMode="decimal" 
                     className="form-input h-10 text-center font-black" 
                     value={diasPlazo} 
                     onChange={e => setDiasPlazo(e.target.value)} 
@@ -656,11 +656,11 @@ export default function PurchaseModule({ state, updateState }: PurchaseModulePro
                 </div>
                 <div className="md:col-span-2 text-center">
                   <label className="text-ink text-[10px] font-black uppercase block mb-1">Cant.</label>
-                  <input type="number" className="form-input h-11 text-center font-black bg-surface-soft border-line" value={cantidad} onChange={e => setCantidad(e.target.value)} />
+                  <input type="text" inputMode="decimal" className="form-input h-11 text-center font-black bg-surface-soft border-line" value={cantidad} onChange={e => setCantidad(e.target.value)} />
                 </div>
                 <div className="md:col-span-2 text-center">
                   <label className="text-ink text-[10px] font-black uppercase block mb-1">Costo $</label>
-                  <input type="number" className="form-input h-11 text-center font-black bg-surface-soft border-line text-brand-gold-deep" value={costoInput} onChange={e => setCostoInput(e.target.value)} />
+                  <input type="text" inputMode="decimal" className="form-input h-11 text-center font-black bg-surface-soft border-line text-brand-gold-deep" value={costoInput} onChange={e => setCostoInput(e.target.value)} />
                 </div>
                 <div className="md:col-span-2">
                   <button onClick={handleAddTempItem} disabled={!itemSeleccionado} className="btn btn-primary w-full h-11 shadow-md disabled:opacity-20 flex items-center justify-center"><Plus className="w-5 h-5"/></button>

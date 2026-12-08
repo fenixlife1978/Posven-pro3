@@ -1295,7 +1295,7 @@ function ModalConteoFisico({ productos, departamentos, departamentoInicial, onCl
                   <TableCell className="mono text-xs font-black">{p.codigo}</TableCell>
                   <TableCell className="font-bold uppercase text-xs">{p.nombre}</TableCell>
                   <TableCell className="text-center font-black">{actual}</TableCell>
-                  <TableCell className="w-36"><Input type="number" min="0" step="1" className="h-9 text-center font-black bg-white" placeholder={String(actual)} value={d?.nuevoStock ?? ''} onChange={e => updateDraft(p.id, 'nuevoStock', e.target.value)} /></TableCell>
+                  <TableCell className="w-36"><Input type="text" inputMode="decimal" min="0" step="1" className="h-9 text-center font-black bg-white" placeholder={String(actual)} value={d?.nuevoStock ?? ''} onChange={e => updateDraft(p.id, 'nuevoStock', e.target.value)} /></TableCell>
                   <TableCell className={`text-center font-black ${diferencia > 0 ? 'text-status-success' : diferencia < 0 ? 'text-status-danger' : 'text-ink/30'}`}>{diferencia === 0 ? 'Sin cambio' : `${diferencia > 0 ? '+' : ''}${diferencia} unid.`}</TableCell>
                   <TableCell className="min-w-64"><select className="form-select h-9 text-[10px] font-bold uppercase w-full" value={d?.motivo || 'Ajuste por Conteo / Inventario Físico'} onChange={e => updateDraft(p.id, 'motivo', e.target.value)}>
                     <option>Ajuste por Conteo / Inventario Físico</option><option>Merma / Pérdida</option><option>Faltante / Robo</option><option>Sobrante</option><option>Consumo Interno / Uso Operativo</option><option>Entrada de Proveedor / Devolución</option>
