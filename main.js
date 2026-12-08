@@ -416,9 +416,7 @@ function createWindow(appUrl) {
   // Electron puede devolver el foco a la ventana nativa después de un diálogo
   // del sistema sin dejar enfocado el contenido web. Recuperar el foco del
   // webContents conserva el campo activo y permite volver a escribir en Login.
-  mainWindow.on('focus', () => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.focus();
-  });
+  mainWindow.on('focus', () => {\n    if (!mainWindow || mainWindow.isDestroyed()) return;\n    mainWindow.webContents.focus();\n    // Windows puede restaurar el foco nativo sin devolverlo al documento.\n    // Reenfocamos el renderer y el control editable que ya estaba activo.\n    setImmediate(() => {\n      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;\n      mainWindow.webContents.focus();\n      mainWindow.webContents.executeJavaScript(\"(() => { const active = document.activeElement; if (active && active !== document.body && active !== document.documentElement && typeof active.focus === 'function' && !active.matches(':disabled')) { try { active.focus({ preventScroll: true }); } catch { active.focus(); } } })()\").catch(() => {});\n    });\n  });
   // El cierre de sesión recarga la ventana con window.location.replace('/login').
   // Tras esa recarga la ventana sigue activa pero el contenido web puede quedar
   // sin foco de teclado: el formulario de acceso se ve y no admite escritura.
