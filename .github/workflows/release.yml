@@ -130,9 +130,9 @@ jobs:
           Requisitos: Windows 10/11 de 64 bits. La aplicación escribe en su propia base SQLite local.
 
           Correcciones incluidas:
-          - El login recupera el teclado al cerrar sesión: el campo de usuario vuelve a aceptar escritura sin reiniciar la aplicación.
-          - El cierre de sesión se confirma con un diálogo de la propia aplicación en lugar del diálogo del sistema.
-          - El acceso restringido sin caja asignada y los errores de apertura de caja se avisan dentro de la aplicación, sin ventanas nativas que puedan dejar el login sin teclado.
+          - Se refuerza la recuperación del foco del teclado en Electron al volver a la ventana y después de iniciar/cerrar sesión.
+          - Los campos numéricos y de importes de módulos de ventas, inventario, compras, CxC, CxP, contabilidad, configuración y devoluciones aceptan escritura libre y decimales.
+          - CxC conserva el importe como texto mientras se edita y valida/conversión numérica al guardar para evitar perder caracteres durante la escritura.
           "@
           $assets = @()
           $assets += Get-ChildItem -Path dist -Filter '*.exe' | ForEach-Object { $_.FullName }
