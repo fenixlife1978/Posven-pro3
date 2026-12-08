@@ -458,13 +458,12 @@ export function InventoryModule({ state, updateState }: { state: AppState, updat
 
       {showConteoFisico && (
         <ModalConteoFisico
-          productos={(state.productos || []).filter(p => p.activo)}
           departamentos={cleanDepartamentos}
           departamentoInicial={deptFilter}
           onClose={() => setShowConteoFisico(false)}
-          onSave={async (ajustes) => {
+          onSave={async (ajustes, productosActualizados) => {
             const movimientos = ajustes.map(a => {
-              const producto = state.productos.find(p => p.id === a.productoId);
+              const producto = productosActualizados.find(p => p.id === a.productoId) || state.productos.find(p => p.id === a.productoId);
               if (!producto) return null;
               const stockAntes = Number(producto.stock) || 0;
               const nuevoStock = Math.max(0, Number(a.nuevoStock) || 0);
@@ -1236,15 +1235,47 @@ function ReporteKardex({ state, selectedId, onSelect }: { state: AppState, selec
 
 type ConteoFisicoAjuste = { productoId: string; nuevoStock: number; motivo: string };
 
-function ModalConteoFisico({ productos, departamentos, departamentoInicial, onClose, onSave }: {
-  productos: Product[]; departamentos: string[]; departamentoInicial: string;
-  onClose: () => void; onSave: (ajustes: ConteoFisicoAjuste[]) => Promise<void>;
+function ModalConteoFisico({ departamentos, departamentoInicial, onClose, onSave }: {
+  departamentos: string[]; departamentoInicial: string;
+  onClose: () => void; onSave: (ajustes: ConteoFisicoAjuste[], productosActualizados: Product[]) => Promise<void>;
 }) {
   const [departamento, setDepartamento] = useState(departamentoInicial);
   const [drafts, setDrafts] = useState<Record<string, { nuevoStock: string; motivo: string }>>({});
-  const disponibles = useMemo(() => (productos || [])
+  const [catalogoCompleto, setCatalogoCompleto] = useState<Product[]>([]);
+  const [cargandoCatalogo, setCargandoCatalogo] = useState(true);
+  const [errorCatalogo, setErrorCatalogo] = useState('');
+  useEffect(() => {
+    let cancelado = false;
+    const cargar = async () => {
+      setCargandoCatalogo(true); setErrorCatalogo('');
+      try {
+        const pageSize = 100, all: Product[] = [];
+        const cargarPagina = async (page: number) => {
+          const params = new URLSearchParams({ special: 'products-page', page: String(page), pageSize: String(pageSize) });
+          const response = await fetch('/api/pos/store?' + params.toString(), { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(12000) });
+          const body = await response.json().catch(() => null);
+          if (!response.ok || body?.ok !== true || !Array.isArray(body.records) || !Number.isFinite(Number(body.total))) throw new Error(String(body?.error || 'No se pudo cargar el catálogo completo de SQLite.'));
+          return body;
+        };
+        const first = await cargarPagina(1), total = Number(first.total);
+        all.push(...first.records);
+        for (let page = 2; page <= Math.max(1, Math.ceil(total / pageSize)); page++) {
+          const body = await cargarPagina(page);
+          if (Number(body.total) !== total) throw new Error('El catálogo cambió durante la consulta. Abra nuevamente el conteo.');
+          all.push(...body.records);
+        }
+        const uniqueIds = new Set(all.map(p => String(p?.id || '')));
+        if (uniqueIds.size !== all.length || uniqueIds.has('')) throw new Error('Catálogo duplicado o con productos sin ID. No se guardará el conteo.');
+        if (all.length !== total) throw new Error('Catálogo incompleto: se descargaron ' + all.length + ' de ' + total + ' productos. No se guardará el conteo.');
+        if (!cancelado) setCatalogoCompleto(all);
+      } catch (error: any) { if (!cancelado) { setErrorCatalogo(String(error?.message || error)); setCatalogoCompleto([]); } }
+      finally { if (!cancelado) setCargandoCatalogo(false); }
+    };
+    void cargar(); return () => { cancelado = true; };
+  }, []);
+  const disponibles = useMemo(() => (catalogoCompleto || [])
     .filter(p => p.activo && !(p.isKit && p.kitType === 'stock_componentes') && (departamento ? p.departamento === departamento : true))
-    .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')), [productos, departamento]);
+    .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')), [catalogoCompleto, departamento]);
   const updateDraft = (id: string, field: 'nuevoStock' | 'motivo', value: string) => setDrafts(prev => ({
     ...prev, [id]: { ...(prev[id] || { nuevoStock: '', motivo: 'Ajuste por Conteo / Inventario Físico' }), [field]: value }
   }));
@@ -1256,7 +1287,7 @@ function ModalConteoFisico({ productos, departamentos, departamentoInicial, onCl
       motivo: d!.motivo || 'Ajuste por Conteo / Inventario Físico'
     }));
     if (ajustes.some(a => !Number.isFinite(a.nuevoStock))) { alert('Revise los valores de Nuevo Stock.'); return; }
-    await onSave(ajustes);
+    await onSave(ajustes, disponibles);
   };
   return (
     <div className="modal show">
@@ -1276,9 +1307,9 @@ function ModalConteoFisico({ productos, departamentos, departamentoInicial, onCl
                 {departamentos.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
-            <div className="text-[10px] font-black uppercase text-ink/40">{disponibles.length} productos · {pendientes.length} ajustes pendientes</div>
+            <div className="text-[10px] font-black uppercase text-ink/40">{cargandoCatalogo ? 'Cargando catálogo SQLite…' : `${disponibles.length} productos`} · {pendientes.length} ajustes pendientes</div>
           </div>
-          <div className="max-h-[55vh] overflow-auto border border-line rounded-lg">
+          {errorCatalogo && <p className="text-sm p-4 text-status-danger font-bold">{errorCatalogo}</p>}\n          <div className="max-h-[55vh] overflow-auto border border-line rounded-lg">
             <Table><TableHeader><TableRow className="bg-surface-soft sticky top-0 z-10">
               <TableHead className="font-black text-ink uppercase text-[10px]">Código</TableHead>
               <TableHead className="font-black text-ink uppercase text-[10px]">Producto</TableHead>
@@ -1307,7 +1338,7 @@ function ModalConteoFisico({ productos, departamentos, departamentoInicial, onCl
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={onClose} className="font-black uppercase text-[10px]">Cancelar</Button>
-            <Button onClick={guardar} disabled={pendientes.length === 0} className="font-black uppercase text-[10px] bg-brand-gold hover:bg-brand-gold-deep text-ink"><Check className="w-4 h-4" /> Guardar Ajustes de Conteo</Button>
+            <Button onClick={guardar} disabled={cargandoCatalogo || Boolean(errorCatalogo) || pendientes.length === 0} className="font-black uppercase text-[10px] bg-brand-gold hover:bg-brand-gold-deep text-ink"><Check className="w-4 h-4" /> Guardar Ajustes de Conteo</Button>
           </div>
         </div>
       </div>
