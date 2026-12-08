@@ -748,7 +748,7 @@ export default function CxCModule({ state, updateState }: CxCModuleProps) {
 
               <div className="form-group">
                 <label className="text-ink text-[10px] font-black uppercase block mb-1">Monto (USD)</label>
-                <input type="number" className="form-input text-xl text-brand-gold-deep font-black" value={nuevaDeuda.montoUSD} onChange={e => setNuevaDeuda({...nuevaDeuda, montoUSD: parseFloat(e.target.value) || 0})} />
+                <input type="text" inputMode="decimal" className="form-input text-xl text-brand-gold-deep font-black" value={nuevaDeuda.montoUSD} onChange={e => setNuevaDeuda({...nuevaDeuda, montoUSD: parseFloat(e.target.value) || 0})} />
               </div>
               
               <div className="flex items-center gap-2 mb-2 p-3 bg-surface-soft rounded-xl border border-line">
