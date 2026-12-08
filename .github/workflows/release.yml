@@ -103,6 +103,31 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
+      - name: Sign Windows installer with EFAS code-signing certificate
+        shell: pwsh
+        env:
+          SIGNING_CERT_PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_CERT_PFX_BASE64) -or [string]::IsNullOrWhiteSpace($env:SIGNING_CERT_PASSWORD)) {
+            throw 'Faltan los secrets SIGNING_CERT_PFX_BASE64 y SIGNING_CERT_PASSWORD. Se cancela la publicación sin firma.'
+          }
+          choco install osslsigncode -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo instalar osslsigncode.' }
+          $pfx = Join-Path $env:RUNNER_TEMP 'efas-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT_PFX_BASE64))
+          $files = Get-ChildItem dist -Filter '*.exe'
+          if (-not $files -or $files.Count -eq 0) { throw 'No se encontró instalador .exe en dist.' }
+          foreach ($file in $files) {
+            $signed = Join-Path $file.DirectoryName ($file.BaseName + '-signed.exe')
+            osslsigncode sign -pkcs12 $pfx -pass $env:SIGNING_CERT_PASSWORD -h sha256 -ts http://timestamp.digicert.com -in $file.FullName -out $signed
+            if ($LASTEXITCODE -ne 0) { throw "Falló la firma de $($file.Name)." }
+            osslsigncode verify -in $signed
+            if ($LASTEXITCODE -ne 0) { throw "La firma de $($file.Name) no se pudo verificar." }
+            Move-Item -Force $signed $file.FullName
+          }
+          Remove-Item -Force $pfx
+
       - name: Verify installer and version
         shell: pwsh
         run: |
